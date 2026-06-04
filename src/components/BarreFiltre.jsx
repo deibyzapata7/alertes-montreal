@@ -1,13 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-const ARRONDISSEMENTS = [
-  'Ahuntsic-Cartierville',
-  'Le Plateau-Mont-Royal',
-  'Montréal-Nord',
-  'Rosemont-La Petite-Patrie',
-  'Ville-Marie',
-];
+
 
 const SUJETS = [
   'Déchets et recyclage',
@@ -15,39 +9,59 @@ const SUJETS = [
   'Travaux et voirie',
 ];
 
-function BarreFiltre() {
+function BarreFiltre({ arrondissements }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [dateOpen, setDateOpen] = useState(false);
 
-  const arrondissement = searchParams.get('arrondissement') ?? '';
-  const sujet          = searchParams.get('sujet') ?? '';
+  const arrondissementsActifs = searchParams.getAll('arrondissement');
+  const sujets          = searchParams.getAll('sujet');
   const dateDebut      = searchParams.get('dateDebut') ?? '';
   const dateFin        = searchParams.get('dateFin') ?? '';
 
-  function handleChange(e) {
-    const next = new URLSearchParams(searchParams);
-    if (e.target.value) {
-      next.set(e.target.name, e.target.value);
-    } else {
-      next.delete(e.target.name);
-    }
-    setSearchParams(next);
-  }
 
+  function toggleValeur(cle, valeur) {
+  const next = new URLSearchParams(searchParams);
+  const actuels = next.getAll(cle);
+  next.delete(cle);
+
+  if (actuels.includes(valeur)) {
+    actuels.filter(v => v !== valeur).forEach(v => next.append(cle, v));
+  } else {
+    [...actuels, valeur].forEach(v => next.append(cle, v));
+  }
+  setSearchParams(next);
+}
   function handleReset() {
     setSearchParams({});
     setDateOpen(false);
   }
 
-  const hasFilters = arrondissement || sujet || dateDebut || dateFin;
+  function handleDate(e) {
+  const next = new URLSearchParams(searchParams);
+  if (e.target.value) {
+    next.set(e.target.name, e.target.value);
+  } else {
+    next.delete(e.target.name);
+  }
+  setSearchParams(next);
+}
+
+  const hasFilters = arrondissementsActifs.length > 0 || sujets.length > 0 || dateDebut || dateFin;
 
   return (
+    <>
     <div className="filter-bar">
-      <select name="arrondissement" value={arrondissement} onChange={handleChange}>
-        <option value="">Arrondissement</option>
-        {ARRONDISSEMENTS.map(a => (
-          <option key={a} value={a}>{a}</option>
-        ))}
+      <select
+  value=""
+  onChange={(e) => {
+    if (e.target.value) toggleValeur('arrondissement', e.target.value);
+    e.target.value = '';
+  }}
+         >
+      <option value="">Arrondissement</option>
+        {arrondissements.map(a => (
+      <option key={a} value={a}>{a}</option>
+         ))}
       </select>
 
       <div className="date-dropdown">
@@ -60,25 +74,31 @@ function BarreFiltre() {
         </button>
 
         {dateOpen && (
-          <div className="date-dropdown-panel">
-            <label>
-              Du
-              <input type="date" name="dateDebut" value={dateDebut} onChange={handleChange} />
-            </label>
-            <label>
-              Au
-              <input type="date" name="dateFin" value={dateFin} onChange={handleChange} />
-            </label>
-          </div>
-        )}
-      </div>
+  <div className="date-dropdown-panel">
+    <label>
+      Du
+      <input type="date" name="dateDebut" value={dateDebut} onChange={handleDate} />
+    </label>
+    <label>
+      Au
+      <input type="date" name="dateFin" value={dateFin} onChange={handleDate} />
+    </label>
+  </div>
+)}
+</div>
 
-      <select name="sujet" value={sujet} onChange={handleChange}>
-        <option value="">Sujet</option>
-        {SUJETS.map(s => (
-          <option key={s} value={s}>{s}</option>
-        ))}
-      </select>
+      <select
+  value=""
+  onChange={(e) => {
+    if (e.target.value) toggleValeur('sujet', e.target.value);
+    e.target.value = '';
+  }}
+>
+  <option value="">Sujet</option>
+  {SUJETS.map(s => (
+    <option key={s} value={s}>{s}</option>
+  ))}
+</select>
 
       {hasFilters && (
         <button className="btn-reset" onClick={handleReset} type="button">
@@ -86,6 +106,37 @@ function BarreFiltre() {
         </button>
       )}
     </div>
+
+    
+  {hasFilters && (
+      <div className="chips-container">
+        {arrondissementsActifs.map(a => (
+          <span key={a} className="chip">
+            {a}
+            <button type="button" onClick={() => toggleValeur('arrondissement', a)}>✕</button>
+          </span>
+        ))}
+        {sujets.map(s => (
+          <span key={s} className="chip">
+            {s}
+            <button type="button" onClick={() => toggleValeur('sujet', s)}>✕</button>
+          </span>
+        ))}
+        {dateDebut && (
+          <span className="chip">
+            Du {dateDebut}
+            <button type="button" onClick={() => handleDate({target: {name: 'dateDebut', value: ''}})}>✕</button>
+          </span>
+        )}
+        {dateFin && (
+          <span className="chip">
+            Au {dateFin}
+            <button type="button" onClick={() => handleDate({target: {name: 'dateFin', value: ''}})}>✕</button>
+          </span>
+        )}
+      </div>
+    )}
+  </>
   );
 }
 

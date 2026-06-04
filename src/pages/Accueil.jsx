@@ -16,29 +16,45 @@ function normaliser(texte) {
 function Accueil() {
   const [alertesOriginales, setAlertesOriginales] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);   
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
-    getAlertes().then((donnees) => {
-      setAlertesOriginales(donnees);
-      setLoading(false);
-    });
-  }, []);
+   getAlertes()
+  .then((donnees) => {
+    setAlertesOriginales(donnees);   
+  })
+  .catch((err) => {
+    setError(err);   
+  })
+  .finally(() => {
+    setLoading(false);  
+  });
+  }, []); 
+  
 
   const q            = searchParams.get('q') ?? '';
-  const arrondissement = searchParams.get('arrondissement') ?? '';
-  const sujet        = searchParams.get('sujet') ?? '';
+  const arrondissements = searchParams.getAll('arrondissement');
+  const sujets          = searchParams.getAll('sujet');
   const dateDebut    = searchParams.get('dateDebut') ?? '';
   const dateFin      = searchParams.get('dateFin') ?? '';
 
-  const alertesFiltrees = alertesOriginales.filter((alerte) => {
-    if (q && !normaliser(alerte.titre).includes(normaliser(q))) return false;
-    if (arrondissement && alerte.arrondissement !== arrondissement) return false;
-    if (sujet && alerte.sujet !== sujet) return false;
-    if (dateDebut && alerte.dateEmission < dateDebut) return false;
-    if (dateFin && alerte.dateEmission > dateFin) return false;
-    return true;
-  });
+const alertesFiltrees = alertesOriginales.filter((alerte) => {
+  if (q && !normaliser(alerte.titre).includes(normaliser(q))) return false;
+
+  
+  if (arrondissements.length > 0 && !arrondissements.includes(alerte.arrondissement)) return false;
+
+  if (sujets.length > 0 && !sujets.includes(alerte.sujet)) return false;
+
+  if (dateDebut && alerte.dateEmission < dateDebut) return false;
+  if (dateFin && alerte.dateEmission > dateFin) return false;
+  return true;
+});
+
+
+//calcul pour arrondissement
+const arrondissementsUniques = [...new Set(alertesOriginales.map(alerte => alerte.arrondissement))]
 
   return (
     <>
@@ -52,18 +68,32 @@ function Accueil() {
 
       <div className="accueil-container">
         <section className="main-content">
-          <BarreFiltre />
+          <BarreFiltre arrondissements={arrondissementsUniques}/>
 
           {loading ? (
             <div className="loading-container">
               <div className="spinner" />
               <p>Chargement des données…</p>
             </div>
-          ) : alertesFiltrees.length === 0 ? (
+            
+          ) : error !== null ? (
+            
+               
+              <p>Impossible de charger les alertes.</p>
+          
+
+        
+
+        ) : alertesFiltrees.length === 0 ? (
             <p className="no-results">Aucune alerte ne correspond à vos critères.</p>
-          ) : (
+        ) : (
             <ListeAlertes alertes={alertesFiltrees} />
-          )}
+
+          
+        )}
+  
+
+            
         </section>
 
         <aside className="sidebar">

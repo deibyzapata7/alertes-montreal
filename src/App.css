@@ -347,3 +347,40 @@ a:hover { color: var(--vd-blue-500); text-decoration: underline; }
   .date-dropdown-btn { width: 100%; }
 
 }
+
+.offline-banner {
+  background-color: #d32f2f;
+  color: white;
+  text-align: center;
+  padding: 8px;
+  font-weight: bold;
+  width: 100%;
+}
+
+.chips-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--vd-blue-500);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+.chip button {
+  background: none;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.8rem;
+  padding: 0;
+}
